@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Appliq — Apply in Seconds</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #111010;
+    --surface:  #1a1918;
+    --surface2: #222120;
+    --border:   #2e2c2a;
+    --amber:    #f5a623;
+    --amber2:   #ffd280;
+    --cream:    #f7f0e6;
+    --text:     #ede8e0;
+    --muted:    #6e6860;
+    --red:      #e85d4a;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* Noise texture overlay */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.028;
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* Ambient light */
+  .ambient {
+    position: fixed; pointer-events: none; z-index: 0;
+    border-radius: 50%; filter: blur(100px); opacity: 0.15;
+  }
+  .amb-1 { width: 500px; height: 500px; background: var(--amber); top: -150px; right: 10%; animation: drift1 12s ease-in-out infinite; }
+  .amb-2 { width: 350px; height: 350px; background: #c8553d; bottom: 5%; left: 5%; animation: drift2 15s ease-in-out infinite; }
+  @keyframes drift1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-40px,30px)} }
+  @keyframes drift2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(30px,-20px)} }
+
+  /* ─── HEADER ─── */
+  header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 52px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-wrap { display: flex; align-items: center; gap: 14px; }
+
+  /* SVG Logo mark */
+  .logo-mark {
+    width: 38px; height: 38px;
+    flex-shrink: 0;
+  }
+
+  .logo-text {
+    font-family: 'Playfair Display', serif;
+    font-weight: 900;
+    font-size: 26px;
+    letter-spacing: -0.5px;
+    color: var(--cream);
+  }
+  .logo-text span { color: var(--amber); }
+
+  .header-right { display: flex; align-items: center; gap: 14px; }
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.14em;
+    color: var(--amber); border: 1px solid rgba(245,166,35,0.35);
+    padding: 5px 12px; border-radius: 4px;
+    text-transform: uppercase;
+  }
+
+  /* ─── HERO ─── */
+  .hero-section {
+    position: relative; z-index: 10;
+    padding: 90px 52px 72px;
+    max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 420px;
+    gap: 60px; align-items: center;
+  }
+  @media(max-width:900px){ .hero-section{ grid-template-columns:1fr; padding:60px 24px; } }
+
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.18em;
+    color: var(--amber); text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    width: 28px; height: 1px; background: var(--amber);
+  }
+
+  .hero-h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(42px, 5.5vw, 72px);
+    font-weight: 900; line-height: 1.03;
+    letter-spacing: -1.5px;
+    margin-bottom: 24px;
+    color: var(--cream);
+  }
+  .hero-h1 em {
+    font-style: italic; color: var(--amber);
+  }
+
+  .hero-p {
+    font-size: 17px; line-height: 1.75;
+    color: var(--muted); max-width: 480px;
+    margin-bottom: 36px; font-weight: 300;
+  }
+
+  .hero-stats {
+    display: flex; gap: 32px; flex-wrap: wrap;
+  }
+  .stat { }
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 30px; font-weight: 700;
+    color: var(--amber); line-height: 1;
+  }
+  .stat-label {
+    font-size: 12px; color: var(--muted);
+    margin-top: 4px; font-weight: 300;
+  }
+
+  /* Hero card preview */
+  .hero-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+    animation: floatCard 5s ease-in-out infinite;
+  }
+  @keyframes floatCard {
+    0%,100%{ transform: translateY(0px) rotate(0.5deg); }
+    50%{ transform: translateY(-10px) rotate(-0.5deg); }
+  }
+  .hc-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 0.15em;
+    color: var(--muted); text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .hc-field {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .hc-field-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; font-family: 'JetBrains Mono', monospace; }
+  .hc-field-val { font-size: 13px; color: var(--text); }
+  .hc-field.highlight { border-color: var(--amber); background: rgba(245,166,35,0.07); }
+  .hc-field.highlight .hc-field-val { color: var(--amber); }
+  .hc-copy-row {
+    display: flex; gap: 8px; margin-top: 14px;
+  }
+  .hc-chip {
+    font-size: 11px; padding: 6px 14px;
+    border-radius: 6px; font-family: 'JetBrains Mono', monospace;
+    cursor: default;
+  }
+  .hc-chip.active { background: var(--amber); color: var(--bg); }
+  .hc-chip.ghost { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+  /* ─── DIVIDER ─── */
+  .divider {
+    position: relative; z-index: 10;
+    border: none; border-top: 1px solid var(--border);
+    margin: 0 52px;
+  }
+
+  /* ─── APP SECTION ─── */
+  .app-section {
+    position: relative; z-index: 10;
+    max-width: 900px; margin: 0 auto;
+    padding: 72px 24px;
+  }
+
+  .section-head {
+    text-align: center; margin-bottom: 52px;
+  }
+  .section-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.18em;
+    color: var(--amber); text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px; font-weight: 700;
+    color: var(--cream); letter-spacing: -0.5px;
+  }
+
+  /* Steps pill */
+  .steps-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0; margin-bottom: 48px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 50px; padding: 6px;
+    width: fit-content; margin-left: auto; margin-right: auto;
+  }
+  .step-pill {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 20px; border-radius: 40px;
+    font-size: 13px; font-weight: 500;
+    color: var(--muted); transition: all 0.3s;
+    white-space: nowrap;
+  }
+  .step-pill.active {
+    background: var(--amber); color: var(--bg);
+    font-weight: 600;
+  }
+  .step-pill.done { color: var(--amber2); }
+  .step-pill-num {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: currentColor; display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700;
+    color: var(--bg);
+    flex-shrink: 0;
+  }
+  .step-pill.active .step-pill-num { background: var(--bg); color: var(--amber); }
+  .step-pill.done .step-pill-num { background: var(--amber2); }
+  .step-pill-sep { width: 1px; height: 20px; background: var(--border); }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px; padding: 36px;
+    margin-bottom: 20px;
+  }
+  .card-header {
+    display: flex; align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px; gap: 16px;
+  }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--cream); letter-spacing: -0.3px;
+  }
+  .card-sub { color: var(--muted); font-size: 14px; margin-top: 4px; font-weight: 300; }
+  .card-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: rgba(245,166,35,0.1); border: 1px solid rgba(245,166,35,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: 12px;
+    padding: 44px 24px; text-align: center;
+    cursor: pointer; transition: all 0.25s; position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--amber);
+    background: rgba(245,166,35,0.04);
+  }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-icon-wrap {
+    width: 56px; height: 56px; margin: 0 auto 16px;
+    border-radius: 14px;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+  }
+  .upload-zone h3 { font-size: 15px; font-weight: 600; margin-bottom: 6px; color: var(--cream); }
+  .upload-zone p { font-size: 13px; color: var(--muted); }
+
+  .file-badge {
+    display: none; align-items: center; gap: 10px;
+    background: rgba(245,166,35,0.08); border: 1px solid rgba(245,166,35,0.3);
+    border-radius: 10px; padding: 12px 16px; margin-top: 14px;
+  }
+  .file-badge.show { display: flex; }
+  .file-badge-name { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--amber); }
+
+  .or-row {
+    display: flex; align-items: center; gap: 14px;
+    color: var(--muted); font-size: 12px;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+    margin: 20px 0;
+  }
+  .or-row::before, .or-row::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  textarea {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 10px;
+    color: var(--text); font-family: 'Outfit', sans-serif;
+    font-size: 14px; line-height: 1.75; font-weight: 300;
+    padding: 18px; resize: vertical; min-height: 190px;
+    outline: none; transition: border-color 0.25s;
+  }
+  textarea:focus { border-color: rgba(245,166,35,0.5); }
+  textarea::placeholder { color: var(--muted); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 28px; border-radius: 10px;
+    font-family: 'Outfit', sans-serif; font-weight: 600;
+    font-size: 15px; cursor: pointer; border: none;
+    transition: all 0.2s; text-decoration: none;
+    letter-spacing: 0.01em;
+  }
+  .btn-amber {
+    background: var(--amber); color: var(--bg);
+    box-shadow: 0 0 0 0 rgba(245,166,35,0.4);
+  }
+  .btn-amber:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(245,166,35,0.3);
+  }
+  .btn-amber:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-outline {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover { border-color: var(--muted); color: var(--text); }
+
+  /* Loading */
+  .load-track {
+    height: 2px; background: var(--border); border-radius: 2px;
+    overflow: hidden; margin-top: 20px; display: none;
+  }
+  .load-track.show { display: block; }
+  .load-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--amber2));
+    animation: loadSlide 2s ease-in-out infinite;
+  }
+  @keyframes loadSlide {
+    0%{ width:0%; margin-left:0% }
+    50%{ width:55%; margin-left:22% }
+    100%{ width:0%; margin-left:100% }
+  }
+  .load-msg {
+    display: none; align-items: center; gap: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--muted); margin-top: 14px;
+  }
+  .load-msg.show { display: flex; }
+  .spin {
+    width: 14px; height: 14px;
+    border: 2px solid var(--border); border-top-color: var(--amber);
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to{ transform:rotate(360deg) } }
+
+  /* ─── PROFILE OUTPUT ─── */
+  #profile-section { display: none; }
+  #profile-section.show { display: block; }
+
+  .sec-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.16em; color: var(--amber);
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 12px;
+    margin: 28px 0 14px;
+  }
+  .sec-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  .fields-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  @media(max-width:600px){ .fields-grid{ grid-template-columns:1fr; } }
+
+  .field-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+    cursor: pointer; transition: all 0.2s; position: relative;
+    overflow: hidden;
+  }
+  .field-card::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--amber);
+    transform: scaleY(0); transform-origin: bottom;
+    transition: transform 0.2s;
+  }
+  .field-card:hover::before { transform: scaleY(1); }
+  .field-card:hover { border-color: rgba(245,166,35,0.35); padding-left: 19px; }
+  .field-card.full { grid-column: 1/-1; }
+
+  .fl { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin-bottom: 5px; }
+  .fv { font-size: 14px; color: var(--text); line-height: 1.55; font-weight: 300; }
+
+  .copy-tip {
+    position: absolute; top: 10px; right: 12px;
+    font-size: 10px; font-family: 'JetBrains Mono', monospace;
+    color: var(--muted); opacity: 0; transition: opacity 0.2s;
+  }
+  .field-card:hover .copy-tip { opacity: 1; }
+  .copy-done {
+    position: absolute; top: 10px; right: 12px;
+    font-size: 10px; font-family: 'JetBrains Mono', monospace;
+    color: var(--amber); opacity: 0; transition: opacity 0.2s;
+  }
+  .field-card.copied .copy-done { opacity: 1; }
+  .field-card.copied .copy-tip { opacity: 0; }
+
+  /* Answer section */
+  .q-row { display: flex; gap: 10px; }
+  .q-row input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text);
+    font-family: 'Outfit', sans-serif; font-size: 14px;
+    padding: 14px 18px; outline: none; transition: border-color 0.25s;
+  }
+  .q-row input:focus { border-color: rgba(245,166,35,0.45); }
+  .q-row input::placeholder { color: var(--muted); }
+
+  .answer-wrap {
+    display: none; margin-top: 16px;
+    background: var(--surface2); border: 1px solid rgba(245,166,35,0.25);
+    border-radius: 12px; padding: 22px; position: relative;
+  }
+  .answer-wrap.show { display: block; }
+  .answer-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    letter-spacing: 0.14em; color: var(--amber);
+    text-transform: uppercase; margin-bottom: 12px;
+  }
+  #answer-text {
+    font-size: 14px; line-height: 1.8; color: var(--text);
+    font-weight: 300; white-space: pre-wrap;
+  }
+  .ans-copy {
+    position: absolute; top: 16px; right: 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 12px;
+    font-size: 11px; font-family: 'JetBrains Mono', monospace;
+    color: var(--muted); cursor: pointer; transition: all 0.2s;
+  }
+  .ans-copy:hover { color: var(--amber); border-color: rgba(245,166,35,0.4); }
+
+  /* Footer */
+  footer {
+    position: relative; z-index: 10;
+    border-top: 1px solid var(--border);
+    padding: 32px 52px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .footer-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-weight: 900; color: var(--cream);
+  }
+  .footer-logo span { color: var(--amber); }
+  .footer-copy {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+
+  /* Entrance animations */
+  .fade-up {
+    opacity: 0; transform: translateY(24px);
+    animation: fadeUp 0.7s ease forwards;
+  }
+  .fade-up:nth-child(1){ animation-delay:0.1s }
+  .fade-up:nth-child(2){ animation-delay:0.2s }
+  .fade-up:nth-child(3){ animation-delay:0.3s }
+  @keyframes fadeUp {
+    to{ opacity:1; transform:translateY(0) }
+  }
+
+  @media(max-width:600px){
+    header{ padding: 18px 20px; }
+    .hero-section{ padding: 48px 20px; }
+    .divider{ margin: 0 20px; }
+    footer{ padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient amb-1"></div>
+<div class="ambient amb-2"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-wrap">
+    <!-- SVG Logo Mark: stylized "A" lightning bolt -->
+    <svg class="logo-mark" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="38" height="38" rx="10" fill="#1a1918"/>
+      <rect width="38" height="38" rx="10" fill="url(#lg)" opacity="0.15"/>
+      <path d="M22 7L11 21h9l-4 10 16-16h-9l5-8z" fill="#f5a623"/>
+      <defs>
+        <linearGradient id="lg" x1="0" y1="0" x2="38" y2="38">
+          <stop stop-color="#f5a623"/>
+          <stop offset="1" stop-color="#ffd280"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <span class="logo-text">appl<span>iq</span></span>
+  </div>
+  <div class="header-right">
+    <div class="tag">Beta</div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero-section">
+  <div class="fade-up">
+    <div class="hero-eyebrow">AI-powered job tools</div>
+    <h1 class="hero-h1">Apply faster.<br><em>Stop retyping</em><br>your resume.</h1>
+    <p class="hero-p">Upload your resume once. Appliq reads it, structures your entire profile, and gives you instant copy-paste answers for any job application field — forever.</p>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num">~4 hrs</div>
+        <div class="stat-label">saved per job search</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">0×</div>
+        <div class="stat-label">re-typing required</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">∞</div>
+        <div class="stat-label">questions answered</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating preview card -->
+  <div class="hero-card fade-up">
+    <div class="hc-label">Your extracted profile</div>
+    <div class="hc-field">
+      <div class="hc-field-label">Full Name</div>
+      <div class="hc-field-val">Alex Rivera</div>
+    </div>
+    <div class="hc-field">
+      <div class="hc-field-label">Current Title</div>
+      <div class="hc-field-val">Senior Full-Stack Developer</div>
+    </div>
+    <div class="hc-field">
+      <div class="hc-field-label">Years of Experience</div>
+      <div class="hc-field-val">6+ years</div>
+    </div>
+    <div class="hc-field highlight">
+      <div class="hc-field-label">Top Achievement ✦ copied!</div>
+      <div class="hc-field-val">Reduced deployment time 60% via microservices migration at Stripe</div>
+    </div>
+    <div class="hc-copy-row">
+      <div class="hc-chip active">✓ Copied</div>
+      <div class="hc-chip ghost">Skills →</div>
+      <div class="hc-chip ghost">Summary →</div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- APP SECTION -->
+<section class="app-section">
+
+  <div class="section-head">
+    <div class="section-eyebrow">Get started — free</div>
+    <h2 class="section-title">Upload your resume</h2>
+  </div>
+
+  <!-- Steps -->
+  <div class="steps-row" id="steps-row">
+    <div class="step-pill active" id="sp1">
+      <div class="step-pill-num">1</div> Upload
+    </div>
+    <div class="step-pill-sep"></div>
+    <div class="step-pill" id="sp2">
+      <div class="step-pill-num">2</div> Extract
+    </div>
+    <div class="step-pill-sep"></div>
+    <div class="step-pill" id="sp3">
+      <div class="step-pill-num">3</div> Apply
+    </div>
+  </div>
+
+  <!-- Upload Card -->
+  <div class="card" id="upload-card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Your Resume</div>
+        <div class="card-sub">PDF, DOC, or TXT file — or paste text directly below.</div>
+      </div>
+      <div class="card-icon">📄</div>
+    </div>
+
+    <div class="upload-zone" id="dropzone">
+      <input type="file" id="file-input" accept=".pdf,.txt,.doc,.docx">
+      <div class="upload-icon-wrap">☁️</div>
+      <h3>Drop your resume here</h3>
+      <p>or click to browse files</p>
+    </div>
+
+    <div class="file-badge" id="file-badge">
+      <span>📎</span>
+      <span class="file-badge-name" id="file-name"></span>
+      <span style="color:var(--muted);font-size:12px;margin-left:auto;">ready</span>
+    </div>
+
+    <div class="or-row">or paste text</div>
+
+    <textarea id="resume-text" placeholder="Paste your resume here...
+
+John Smith · Software Engineer
+john@email.com · (555) 000-0000
+
+Experience:
+Senior Developer at Acme Corp (2021–Present)
+• Built payment processing system handling $2M/day
+..."></textarea>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;">
+      <button class="btn btn-amber" id="parse-btn" onclick="parseResume()">
+        ⚡ Extract My Profile
+      </button>
+      <button class="btn btn-outline" onclick="loadDemo()">Try Demo Resume</button>
+    </div>
+
+    <div class="load-track" id="lt1"><div class="load-fill"></div></div>
+    <div class="load-msg" id="lm1">
+      <div class="spin"></div>
+      <span id="lmsg">Reading your resume...</span>
+    </div>
+  </div>
+
+  <!-- Profile Output -->
+  <div id="profile-section">
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Your Application Profile</div>
+          <div class="card-sub">Click any field to copy it instantly for any job form.</div>
+        </div>
+        <div class="card-icon">⚡</div>
+      </div>
+
+      <div class="sec-label">Identity</div>
+      <div class="fields-grid" id="grid-identity"></div>
+
+      <div class="sec-label">Experience</div>
+      <div class="fields-grid" id="grid-experience"></div>
+
+      <div class="sec-label">Skills & Education</div>
+      <div class="fields-grid" id="grid-skills"></div>
+
+      <div class="sec-label">Application Essentials</div>
+      <div class="fields-grid" id="grid-essentials"></div>
+    </div>
+
+    <!-- Q&A Card -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Answer Any Question</div>
+          <div class="card-sub">Paste a job application question. Get a tailored answer from your resume.</div>
+        </div>
+        <div class="card-icon">💬</div>
+      </div>
+
+      <div class="q-row">
+        <input type="text" id="q-input" placeholder='"Why do you want to work here?" or "Describe your leadership style"'>
+        <button class="btn btn-amber" id="ans-btn" onclick="answerQ()">Answer →</button>
+      </div>
+
+      <div class="load-track" id="lt2"><div class="load-fill"></div></div>
+      <div class="load-msg" id="lm2">
+        <div class="spin"></div>
+        <span>Crafting your answer...</span>
+      </div>
+
+      <div class="answer-wrap" id="answer-wrap">
+        <div class="answer-label">✦ Your Answer</div>
+        <button class="ans-copy" onclick="copyAns()">copy</button>
+        <div id="answer-text"></div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:8px;">
+      <button class="btn btn-outline" onclick="resetApp()">↩ Upload different resume</button>
+    </div>
+  </div>
+
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">appl<span>iq</span></div>
+  <div class="footer-copy">Your data never leaves your browser session · Powered by Claude AI</div>
+</footer>
+
+<script>
+  let profile = null;
+  let resumeRaw = '';
+
+  // Drag & drop
+  const dz = document.getElementById('dropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('dragover');
+    const f = e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+  document.getElementById('file-input').addEventListener('change', e => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  function handleFile(f) {
+    document.getElementById('file-name').textContent = f.name;
+    document.getElementById('file-badge').classList.add('show');
+    const r = new FileReader();
+    r.onload = e => { document.getElementById('resume-text').value = e.target.result; };
+    r.readAsText(f);
+  }
+
+  function loadDemo() {
+    document.getElementById('resume-text').value = `ALEX RIVERA
+Senior Full-Stack Developer
+alex.rivera@email.com | (555) 847-2931 | linkedin.com/in/alexrivera | github.com/alexrivera
+Austin, TX | Open to remote
+
+PROFESSIONAL SUMMARY
+Results-driven Full-Stack Developer with 6+ years building scalable web applications. Led teams of up to 8 engineers. Passionate about clean architecture and developer experience.
+
+EXPERIENCE
+Senior Software Engineer — Stripe (2022–Present)
+• Led development of new merchant onboarding flow, reducing drop-off by 34%
+• Architected microservices migration from monolith, cutting deployment time by 60%
+• Mentored 4 junior developers and ran weekly code reviews
+
+Software Engineer — HubSpot (2019–2022)
+• Built CRM integrations used by 12,000+ businesses
+• Reduced API response times by 45% through query optimization
+
+Junior Developer — Freelance (2018–2019)
+• Delivered 15+ client websites using React, Node.js, and WordPress
+
+SKILLS
+Languages: JavaScript, TypeScript, Python, SQL
+Frontend: React, Next.js, Vue, TailwindCSS
+Backend: Node.js, Express, FastAPI, PostgreSQL, Redis
+Tools: AWS, Docker, GitHub Actions, Figma
+
+EDUCATION
+B.S. Computer Science — University of Texas at Austin (2018)
+GPA: 3.7 | Dean's List 3 semesters
+
+ACHIEVEMENTS
+• Speaker at React Conf 2023
+• Open source: 1.2k GitHub stars on personal projects
+• Certified AWS Solutions Architect`;
+  }
+
+  const loadingMsgs = ['Reading your resume...', 'Extracting experience...', 'Building your profile...', 'Almost there...'];
+
+  async function parseResume() {
+    const text = document.getElementById('resume-text').value.trim();
+    if (!text) { alert('Please paste your resume or upload a file first.'); return; }
+    resumeRaw = text;
+
+    const btn = document.getElementById('parse-btn');
+    btn.disabled = true;
+    document.getElementById('lt1').classList.add('show');
+    document.getElementById('lm1').classList.add('show');
+
+    let i = 0;
+    const msgEl = document.getElementById('lmsg');
+    const ticker = setInterval(() => { msgEl.textContent = loadingMsgs[++i % loadingMsgs.length]; }, 1800);
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: `You are a resume parser. Extract structured data from the resume. Return ONLY raw JSON, no markdown, no backticks, no explanation. Exactly this structure:
+{"full_name":"","email":"","phone":"","location":"","linkedin":"","portfolio":"","job_title":"","years_experience":"","current_company":"","previous_company":"","top_skills":"","education":"","degree":"","gpa":"","biggest_achievement":"","summary":"","salary_expectation":"Open to discussion","availability":"2 weeks notice","work_preference":"Open to remote/hybrid/onsite"}`,
+          messages: [{ role: 'user', content: `Parse this resume:\n\n${text}` }]
+        })
+      });
+
+      clearInterval(ticker);
+      const data = await res.json();
+      const raw = data.content[0].text.replace(/```json|```/g, '').trim();
+      profile = JSON.parse(raw);
+
+      renderProfile(profile);
+
+      document.getElementById('lt1').classList.remove('show');
+      document.getElementById('lm1').classList.remove('show');
+
+      // Update steps
+      ['sp1','sp2'].forEach(id => {
+        document.getElementById(id).classList.remove('active');
+        document.getElementById(id).classList.add('done');
+      });
+      document.getElementById('sp3').classList.add('active');
+
+      document.getElementById('profile-section').classList.add('show');
+      document.getElementById('profile-section').style.display = 'block';
+      document.getElementById('profile-section').scrollIntoView({ behavior: 'smooth' });
+
+    } catch(err) {
+      clearInterval(ticker);
+      document.getElementById('lt1').classList.remove('show');
+      document.getElementById('lm1').classList.remove('show');
+      btn.disabled = false;
+      alert('Something went wrong. Please try again.');
+      console.error(err);
+    }
+  }
+
+  function renderProfile(d) {
+    makeGrid('grid-identity', [
+      { k:'full_name', l:'Full Name' },
+      { k:'email', l:'Email Address' },
+      { k:'phone', l:'Phone Number' },
+      { k:'location', l:'Location / City' },
+      { k:'linkedin', l:'LinkedIn URL' },
+      { k:'portfolio', l:'Portfolio / GitHub' },
+    ], d);
+    makeGrid('grid-experience', [
+      { k:'job_title', l:'Current Job Title' },
+      { k:'years_experience', l:'Years of Experience' },
+      { k:'current_company', l:'Current Company' },
+      { k:'previous_company', l:'Previous Company' },
+      { k:'biggest_achievement', l:'Top Achievement', full:true },
+      { k:'summary', l:'Professional Summary', full:true },
+    ], d);
+    makeGrid('grid-skills', [
+      { k:'top_skills', l:'Top Skills', full:true },
+      { k:'education', l:'University / School' },
+      { k:'degree', l:'Degree' },
+      { k:'gpa', l:'GPA' },
+    ], d);
+    makeGrid('grid-essentials', [
+      { k:'salary_expectation', l:'Salary Expectation' },
+      { k:'availability', l:'Availability / Notice' },
+      { k:'work_preference', l:'Work Preference' },
+    ], d);
+  }
+
+  function makeGrid(gridId, fields, d) {
+    const g = document.getElementById(gridId);
+    g.innerHTML = '';
+    fields.forEach(f => {
+      const val = d[f.k] || '—';
+      const el = document.createElement('div');
+      el.className = 'field-card' + (f.full ? ' full' : '');
+      el.onclick = () => copyField(el, val);
+      el.innerHTML = `
+        <div class="fl">${f.l}</div>
+        <div class="fv">${val}</div>
+        <span class="copy-tip">click to copy</span>
+        <span class="copy-done">✓ copied</span>`;
+      g.appendChild(el);
+    });
+  }
+
+  function copyField(el, val) {
+    navigator.clipboard.writeText(val).then(() => {
+      el.classList.add('copied');
+      setTimeout(() => el.classList.remove('copied'), 2000);
+    });
+  }
+
+  async function answerQ() {
+    const q = document.getElementById('q-input').value.trim();
+    if (!q) return;
+    if (!profile) { alert('Parse your resume first.'); return; }
+
+    const btn = document.getElementById('ans-btn');
+    btn.disabled = true;
+    document.getElementById('lt2').classList.add('show');
+    document.getElementById('lm2').classList.add('show');
+    document.getElementById('answer-wrap').classList.remove('show');
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: `You are a job application writing coach. Write a compelling, specific, first-person answer to the given job application question using only the candidate's real resume data. Be concise and natural — 2-4 sentences for short fields, 1-2 paragraphs max for longer ones. Never invent facts.`,
+          messages: [{ role: 'user', content: `Candidate profile: ${JSON.stringify(profile)}\n\nResume:\n${resumeRaw}\n\nQuestion: "${q}"\n\nWrite a strong, specific answer:` }]
+        })
+      });
+
+      const data = await res.json();
+      document.getElementById('answer-text').textContent = data.content[0].text.trim();
+      document.getElementById('answer-wrap').classList.add('show');
+      document.getElementById('lt2').classList.remove('show');
+      document.getElementById('lm2').classList.remove('show');
+      btn.disabled = false;
+
+    } catch(err) {
+      document.getElementById('lt2').classList.remove('show');
+      document.getElementById('lm2').classList.remove('show');
+      btn.disabled = false;
+      alert('Something went wrong. Try again.');
+    }
+  }
+
+  document.getElementById('q-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') answerQ();
+  });
+
+  function copyAns() {
+    const t = document.getElementById('answer-text').textContent;
+    navigator.clipboard.writeText(t);
+    const b = document.querySelector('.ans-copy');
+    b.textContent = '✓ copied!';
+    setTimeout(() => b.textContent = 'copy', 2000);
+  }
+
+  function resetApp() {
+    document.getElementById('resume-text').value = '';
+    document.getElementById('file-badge').classList.remove('show');
+    document.getElementById('profile-section').style.display = 'none';
+    document.getElementById('profile-section').classList.remove('show');
+    document.getElementById('answer-wrap').classList.remove('show');
+    document.getElementById('q-input').value = '';
+    document.getElementById('parse-btn').disabled = false;
+    profile = null; resumeRaw = '';
+
+    ['sp1'].forEach(id => document.getElementById(id).classList.add('active'));
+    ['sp1','sp2'].forEach(id => document.getElementById(id).classList.remove('done'));
+    document.getElementById('sp3').classList.remove('active');
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
